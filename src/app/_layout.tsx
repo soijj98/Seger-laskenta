@@ -1,23 +1,41 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { MD3DarkTheme, PaperProvider } from 'react-native-paper';
+import {
+  MD3DarkTheme,
+  MD3LightTheme,
+  PaperProvider,
+} from 'react-native-paper';
 
+import { ThemeContext } from '@/context/themeContext';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
 import { initDB, seedIngredients } from '@/lib/db';
 import * as Sentry from '@sentry/react-native';
 
-  const customDarkTheme = {
-    ...MD3DarkTheme,
-    colors:{
-      ...MD3DarkTheme.colors,
-      primary: '#b8935f', // Himmeä kulta/kupari korostuksiin
-      background: '#1c1c1c', // Syvä hiilenharmaa tausta
-      surface: '#2b2d2a', // Hieman vihertävä tumma korttien tausta
-      text: '#e0e0e0',
-      error: '#cf6679',
+
+const customLightTheme = {
+  ...MD3LightTheme,
+  colors: {
+    ...MD3LightTheme.colors,
+    primary: '#2A7A55',
+    background: '#F4EADA',
+    surface: '#FFFFFF',
+    onSurface: '#252525',
+    error: '#D9534F',
+  },
+};
+
+const customDarkTheme = {
+  ...MD3DarkTheme,
+  colors: {
+    ...MD3DarkTheme.colors,
+    primary: '#b8935f',
+    background: '#1c1c1c',
+    surface: '#2b2d2a',
+    onSurface: '#e0e0e0',
+    error: '#cf6679',
   },
 };
 
@@ -43,9 +61,21 @@ Sentry.init({
 
 
 // Määritellään itse App-komponentti
+
 function App() {
-  const colorScheme = useColorScheme();
   const [dbReady, setDbready] = useState(false);
+
+  const systemColorScheme = useColorScheme();
+
+  const [colorScheme, setColorScheme] = useState<'light' | 'dark'>(
+    systemColorScheme === 'dark' ? 'dark' : 'light'
+  );
+
+  const toggleTheme = () => {
+    setColorScheme(current =>
+      current === 'light' ? 'dark' : 'light'
+    );
+  };
 
   useEffect(() => {
     const setupDb = async () => {
@@ -58,22 +88,28 @@ function App() {
         setDbready(true);
       }
     };
+
     setupDb();
   }, []);
 
   if (!dbReady) return null;
 
   return (
-    <PaperProvider theme={customDarkTheme}>
-      <GestureHandlerRootView style={{ flex: 1 }}>  
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <AnimatedSplashOverlay />
-          <AppTabs />
-        </ThemeProvider>
-      </GestureHandlerRootView>
-    </PaperProvider>
+    <ThemeContext.Provider value={{ colorScheme, toggleTheme }}>
+      <PaperProvider
+        theme={colorScheme === 'dark' ? customDarkTheme : customLightTheme}
+      >
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <NavigationThemeProvider
+            value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}
+          >
+            <AnimatedSplashOverlay />
+            <AppTabs />
+          </NavigationThemeProvider>
+        </GestureHandlerRootView>
+      </PaperProvider>
+    </ThemeContext.Provider>
   );
 }
 
-// Kääritään App-komponentti Sentryyn tiedoston lopussa
 export default Sentry.wrap(App);

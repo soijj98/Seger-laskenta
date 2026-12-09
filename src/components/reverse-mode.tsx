@@ -7,6 +7,8 @@ import { RawMaterial } from "../hooks/use-glaze-db";
 import { ALL_OXIDES, calcRecipe, R2O3, RecipeRow, RO2, RO_R2O, SegerFormula } from "../lib/glaze-engine";
 import i18n from "../lib/i18n/i18n";
 import SegerGrid from "./seger-table";
+import { useAppTheme } from '@/context/themeContext';
+import { Colors } from '@/constants/theme';
 
 interface ReverseModeProps {
   materialsDb: RawMaterial[];
@@ -28,11 +30,13 @@ export default function ReverseMode({ materialsDb, rawMaterialMap }: ReverseMode
     const [reverseSeger, setReverseSeger] = useState<Record<string,number> | null>(null);
     const [reverseError, setReverseError] = useState<string | null>(null);
   
-    // Modals
     const [isReverseModalVisible, setReverseModalVisible] = useState(false);
-  
-    //
     const [ searchQuery, setSearchQuery ] = useState("");
+    
+    const { colorScheme } = useAppTheme();
+    const theme = Colors[colorScheme];
+    
+    const styles = createStyles(theme);
   
     const filteredMaterials = useMemo(() => {
         if (!searchQuery) return materialsDb;
@@ -106,17 +110,13 @@ export default function ReverseMode({ materialsDb, rawMaterialMap }: ReverseMode
                         <PaperTextInput
                         mode="outlined"
                         dense={true}
-                        style={{ width: "100%", backgroundColor: "#fff" }}
+                        style={styles.groups}
                         keyboardType="numeric"
                         placeholder="0"
-                        textColor="black"
-                        placeholderTextColor="#a1a1aa"
-                        theme={{
-                            colors: {
-                            onSurfaceVariant: '#a1a1aa',
-                            primary: '#2a7'
-                        }
-                        }}
+                        textColor={theme.text}
+                        placeholderTextColor={theme.textSecondary}
+                        activeOutlineColor={theme.primary}
+                        selectionColor={theme.primary}
                         value={targetSeger[oxide] ?? ""}
                         onChangeText={(text) => updateTargetSeger(oxide, text)}
                         />
@@ -135,17 +135,12 @@ export default function ReverseMode({ materialsDb, rawMaterialMap }: ReverseMode
                         <PaperTextInput
                         mode="outlined"
                         dense={true}
-                        style={{ width: "100%", backgroundColor: "#fff" }}
+                        style={styles.groups}
                         keyboardType="numeric"
                         placeholder="0"
-                        textColor="black"
-                        placeholderTextColor="#a1a1aa"
-                        theme={{
-                            colors: {
-                            onSurfaceVariant: '#a1a1aa',
-                            primary: '#2a7'
-                        }
-                        }}
+                        textColor={theme.text}
+                        placeholderTextColor={theme.textSecondary}
+                        selectionColor={theme.primary}
                         value={targetSeger[oxide] ?? ""}
                         onChangeText={(text) => updateTargetSeger(oxide, text)}
                         />
@@ -164,17 +159,12 @@ export default function ReverseMode({ materialsDb, rawMaterialMap }: ReverseMode
                         <PaperTextInput
                         mode="outlined"
                         dense={true}
-                        style={{ width: "100%", backgroundColor: "#fff" }}
+                        style={styles.groups}
                         keyboardType="numeric"
                         placeholder="0"
-                        textColor="black"
-                        placeholderTextColor="#a1a1aa"
-                        theme={{
-                            colors: {
-                            onSurfaceVariant: '#a1a1aa',
-                            primary: '#2a7'
-                        }
-                        }}
+                        textColor={theme.text}
+                        placeholderTextColor={theme.textSecondary}
+                        selectionColor={theme.primary}
                         value={targetSeger[oxide] ?? ""}
                         onChangeText={(text) => updateTargetSeger(oxide, text)}
                         />
@@ -209,6 +199,8 @@ export default function ReverseMode({ materialsDb, rawMaterialMap }: ReverseMode
                 <PaperButton
                     mode="contained"
                     style={styles.paperButton}
+                    buttonColor={theme.primary}
+                    textColor="white"
                     onPress={() => setReverseModalVisible(true)}
                 >
                     {i18n.t("chooseMats")}
@@ -220,7 +212,8 @@ export default function ReverseMode({ materialsDb, rawMaterialMap }: ReverseMode
             <View style={{ marginVertical: 15 }}>
                 <PaperButton
                 mode="contained"
-                buttonColor="#2a7"
+                buttonColor={theme.primary}
+                textColor='white'
                 onPress={runReverseCalculation}
                 >
                 {i18n.t("calcRecipe")}
@@ -271,7 +264,6 @@ export default function ReverseMode({ materialsDb, rawMaterialMap }: ReverseMode
                     <PaperTextInput
                         mode="outlined"
                         placeholder="Hae raaka-aineita..."
-                        textColor="black"
                         placeholderTextColor={"#a1a1aa"}
                         value={searchQuery}
                         onChangeText={setSearchQuery}
@@ -281,7 +273,8 @@ export default function ReverseMode({ materialsDb, rawMaterialMap }: ReverseMode
 
                     <PaperButton
                         mode="contained"
-                        buttonColor="green"
+                        buttonColor={theme.primary}
+                        textColor='white'
                         onPress={() => {
                         setReverseModalVisible(false);
                         setSearchQuery("");
@@ -301,7 +294,6 @@ export default function ReverseMode({ materialsDb, rawMaterialMap }: ReverseMode
                         return (
                             <List.Item
                             title={item.name}
-                            titleStyle={{ color: "black"}}
                             onPress={() => toggleReverseMaterial(item)}
                             style={[styles.modalItem, isSelected && styles.modalItemSelected]}
                             right={props => isSelected ? <List.Icon {...props} icon="check" color="green" /> : null}
@@ -315,13 +307,14 @@ export default function ReverseMode({ materialsDb, rawMaterialMap }: ReverseMode
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: typeof Colors.light | typeof Colors.dark) => 
+  StyleSheet.create({
     header: { 
         fontSize: 22, 
         fontWeight: "bold", 
         marginBottom: 15, 
         marginTop: 30, 
-        color:"#050303" 
+        color: theme.text 
     },
  
     subHeader: {
@@ -329,21 +322,32 @@ const styles = StyleSheet.create({
         fontWeight: "bold",
         marginBottom: 8,
         marginTop: 12,
-        color:"black"
+        color: theme.text
     },
 
     hintText: {
         fontSize: 13,
-        color: "#180d0d",
+        color: theme.textSecondary,
         marginBottom: 8,
         fontStyle: "italic",
     },
-    emptyText: { fontStyle: "italic", color: "#000000", marginBottom: 8 },
-    errorText: { color: "red", marginBottom: 8, backgroundColor: "white", borderColor: "black", borderRadius: 5, padding: 20 },
+    emptyText: { 
+        fontStyle: "italic", 
+        color: theme.textSecondary, 
+        marginBottom: 8 
+    },
+    errorText: { 
+        color: "red", 
+        marginBottom: 8, 
+        backgroundColor: theme.background, 
+        borderColor: "black", 
+        borderRadius: 5, 
+        padding: 20 
+    },
 
     // Card base for sections
     card: {
-        backgroundColor: "rgb(255, 255, 255)",
+        backgroundColor: theme.backgroundElement,
         padding: 12,
         borderRadius: 8,
         marginBottom: 10,
@@ -357,19 +361,21 @@ const styles = StyleSheet.create({
     row: { 
         flexDirection: "row", 
         alignItems: "center",
-         marginBottom: 10 
+        marginBottom: 10 
     },
     materialName: { 
         flex: 2, 
         fontSize: 15, 
-        color: "black" 
+        color: theme.textSecondary 
     },
 
     // Seger table
-    segerGroup: { marginBottom: 10 },
+    segerGroup: { 
+        marginBottom: 10 
+    },
     segerGroupLabel: {
         fontSize: 13,
-        color: "#050202",
+        color: theme.textSecondary,
         fontWeight: "600",
         marginBottom: 6,
     },
@@ -382,18 +388,23 @@ const styles = StyleSheet.create({
 
     gridItem: {
         width: "30%",
-        backgroundColor: "#fff",
+        backgroundColor: theme.backgroundElement,
         padding: 10,
         borderRadius: 5,
         alignItems: "center",
-        borderWidth: 1,
-        borderColor: "#ddd",
+        borderWidth: 5,
+        borderColor: theme.border,
+    },
+
+    groups: {
+        width: "100%",
+        backgroundColor: theme.backgroundElement,
     },
 
     oxideName: { 
         fontWeight: "bold", 
         fontSize: 13, 
-        color: "#000000" 
+        color: theme.textSecondary 
     },
 
     oxideValue: { 
@@ -404,17 +415,18 @@ const styles = StyleSheet.create({
     // Seger input fields (reverse direction)
     oxideInputItem: {
         width: "30%",
-        backgroundColor: "#fff",
+        backgroundColor: theme.backgroundElement,
         padding: 8,
         borderRadius: 5,
         alignItems: "center",
         borderWidth: 1,
-        borderColor: "#ddd",
+        borderColor: theme.border,
         marginBottom: 8,
     },
     oxideInput: {
         borderBottomWidth: 1,
-        borderColor: "#aaa",
+        borderWidth: 1,
+        borderColor: "rgba(108, 136, 110, 0.79)",
         width: "100%",
         textAlign: "center",
         fontSize: 15,
@@ -427,12 +439,12 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         paddingVertical: 6,
         borderBottomWidth: 1,
-        borderColor: "#eee",
+        borderColor: theme.border,
     },
     resultPerc: { 
         fontSize: 15, 
         fontWeight: "bold", 
-        color: "#2a7" 
+        color: theme.success 
     },
 
     // Modal
@@ -440,37 +452,42 @@ const styles = StyleSheet.create({
         flex: 1, 
         padding: 20, 
         marginTop: 40, 
-        color:"black"},
+        backgroundColor: theme.background
+    },
     
     modalItem: { 
         padding: 15, 
-        borderBottomWidth: 1, 
-        borderBottomColor: "#eee", 
+        borderBottomColor: theme.border, 
+
     },
     
     paperButton: {
         margin: 10,
-        backgroundColor: "white",
         borderWidth: 2,
-        borderColor: "black",
+        borderColor: theme.border,
         borderRadius: 15
     },
 
     searchInput: {
         borderWidth: 1,
-        borderColor: "#ccc",
-        padding: 10,
+        borderColor: theme.border,
+        padding: 1,
         borderRadius: 8,
         marginBottom: 10,
         fontSize: 16,
-        backgroundColor: "#f1ecec",
-        color: "black"
+        backgroundColor: theme.backgroundElement,
+        
     },
     
-    modalItemSelected: {  },
+    modalItemSelected: {
+        backgroundColor:"rgba(37, 48, 38, 0.79)",
+        borderWidth: 2,
+        borderRadius: 14,
+        margin: 3,
+        borderColor: theme.border
+      },
     
     modalItemText: { 
         fontSize: 17, 
-        color: "black" 
     },
 });

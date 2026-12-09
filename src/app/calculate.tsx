@@ -5,6 +5,9 @@ import { RawMaterial, useGlazeDb } from "../hooks/use-glaze-db";
 import { buildRawMaterialMap } from "../lib/glaze-engine";
 import i18n from "../lib/i18n/i18n";
 
+import { useAppTheme } from '@/context/themeContext';
+import { Colors } from '@/constants/theme';
+
 import ForwardMode from "@/components/forward-mode";
 import ReverseMode from "@/components/reverse-mode";
 
@@ -31,8 +34,13 @@ export default function CalculationScreen() {
     () => buildRawMaterialMap(materialsDb),
     [materialsDb],
   );
+  
+  const { colorScheme } = useAppTheme();
+  const theme = Colors[colorScheme];
 
+  const styles = createStyles(theme);
 
+  
   useEffect(() => {
       const load = async () => {
         const { data, error } = await getRawMaterials();
@@ -66,7 +74,10 @@ export default function CalculationScreen() {
       <View style={styles.bugReportSection}>
         {!naytaLomake ? (
           // Tila A: Näytetään vain avausnappi
-          <PaperButton mode="outlined" onPress={() => setNaytaLomake(true)}>
+          <PaperButton 
+            mode="outlined"
+            buttonColor={theme.backgroundElement} 
+            onPress={() => setNaytaLomake(true)}>
             Huomasitko bugin?
           </PaperButton>
         ) : (
@@ -84,9 +95,13 @@ export default function CalculationScreen() {
             />
             
             <View style={styles.buttonRow}>
-              <PaperButton onPress={peruuta}>Peruuta</PaperButton>
+              <PaperButton 
+              textColor={theme.secondary}
+              onPress={peruuta}>Peruuta</PaperButton>
               <PaperButton 
                 mode="contained" 
+                buttonColor={theme.primary}
+                textColor='#FFFFFF'
                 onPress={handleBugReport} 
                 disabled={palaute.trim().length === 0}
               >
@@ -137,83 +152,91 @@ export default function CalculationScreen() {
 }  
 
 
-const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    padding: 15, 
-    backgroundColor: "#fff" 
-  },
-  
-  bugReportSection: {
-    marginTop: 40,
-    paddingTop: 20,
-
-  },
-
-  bugTitle: {
-    marginBottom: 10,
-    color: '#020101',
-  },
-
-  input: {
-        width: "35%",
-        borderWidth: 1,
-        borderColor: "#0c0c0c",
-        padding: 2,
-        borderRadius: 5,
-        fontSize: 15,
-        backgroundColor: "rgba(251, 255, 251, 0.66)",
-        marginRight: 8,
+const createStyles = (theme: typeof Colors.light | typeof Colors.dark) => 
+  StyleSheet.create({
+    container: { 
+      flex: 1, 
+      padding: 15, 
+      backgroundColor: theme.background
     },
 
-  buttonRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
-  },
+    bugReportSection: {
+      marginTop: 40,
+      paddingTop: 20,
 
-  // status buttons
-  modeRow: {
-    flexDirection: "row",
-    marginTop: 30,
-    marginBottom: 15,
-    borderRadius: 8,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgb(2, 8, 0)",
+    },
 
-  },
-  modeBtn: {
-    flex: 1,
-    padding: 12,
-    alignItems: "center",
-    backgroundColor: "#fff",
-  },
-  modeBtnActive: { backgroundColor: "rgb(65, 114, 69)" },
-  modeBtnText: { fontWeight: "bold", color: "rgb(65, 114, 69)" },
-  modeBtnTextActive: { color: "#fff" },
+    bugTitle: {
+      marginBottom: 10,
+      color: theme.text,
+    },
 
-  
-  paperButton: 
-  {
-    margin: 10,
-    backgroundColor: "white",
-    borderWidth: 2,
-    borderColor: "black",
-    borderRadius: 15
-  },
+    input: {
+          width: "35%",
+          borderWidth: 1,
+          borderColor: "#0c0c0c",
+          padding: 2,
+          borderRadius: 5,
+          fontSize: 15,
+          backgroundColor: theme.backgroundElement,
+          marginRight: 8,
+      },
 
-  searchInput:
-  {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    padding: 10,
-    borderRadius: 8,
-    marginBottom: 10,
-    fontSize: 16,
-    backgroundColor: "#f1ecec",
-    color: "black"
-  },
+    buttonRow: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: 10,
+    },
+
+    // status buttons
+    modeRow: {
+      flexDirection: "row",
+      marginTop: 30,
+      marginBottom: 15,
+      borderRadius: 8,
+      overflow: "hidden",
+      borderWidth: 1,
+      borderColor: "rgb(2, 8, 0)",
+
+    },
+    modeBtn: {
+      flex: 1,
+      padding: 12,
+      alignItems: "center",
+      backgroundColor: theme.backgroundElement,
+    },
+    modeBtnActive: { 
+      backgroundColor: theme.primary 
+    },
+    modeBtnText: { 
+      fontWeight: "bold", 
+      color: theme.primary 
+    },
+    modeBtnTextActive: { 
+      color: "#fff" 
+    },
+
+    
+    paperButton: 
+    {
+      margin: 10,
+      backgroundColor: "white",
+      borderWidth: 2,
+      borderColor: theme.border,
+      borderRadius: 15
+    },
+
+    searchInput:
+    {
+      borderWidth: 1,
+      borderColor: "#ccc",
+      padding: 10,
+      borderRadius: 8,
+      marginBottom: 10,
+      fontSize: 16,
+      backgroundColor: "#f1ecec",
+      color: "black"
+    },
 
 });
 

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Saija Joronen
+// Licensed under the MIT License.
+
 import { useEffect, useMemo, useState } from "react";
 import { Modal, ScrollView, StyleSheet, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
@@ -8,6 +11,10 @@ import { saveGlazeRecipe } from "../lib/db";
 import { RecipeRow, calculateSeger } from "../lib/glaze-engine";
 import i18n from "../lib/i18n/i18n";
 import SegerGrid from "./seger-table";
+import { useAppTheme } from '@/context/themeContext';
+import { Colors } from '@/constants/theme';
+
+
 
 interface ForwardModeProps {
   materialsDb: RawMaterial[];
@@ -35,7 +42,10 @@ export default function ForwardMode({ materialsDb, rawMaterialMap }: ForwardMode
   const [glazeName, setGlazeName] = useState("");
   const [glazeDate, setGlazeDate] = useState("");
   const [glazeTemp, setGlazeTemp] = useState("");
+  const { colorScheme } = useAppTheme();
+  const theme = Colors[colorScheme];
 
+  const styles = createStyles(theme);
   // filtered
     const filteredMaterials = useMemo(() => {
         if (!searchQuery) return materialsDb;
@@ -124,14 +134,10 @@ return (
                     keyboardType="numeric"
                     placeholder={i18n.t("amount")}
                     value={row.amount_perc ? row.amount_perc.toString() : ""}
-                    textColor="black"
-                    placeholderTextColor="#a1a1aa"
-                    theme={{
-                    colors: {
-                        onSurfaceVariant: '#a1a1aa',
-                        primary: '#2a7'
-                    }
-                    }}
+                    textColor={theme.text}
+                    placeholderTextColor={theme.textSecondary}
+                    activeOutlineColor={theme.primary}
+                    selectionColor={theme.primary}
                     onChangeText={(text) => updateForwardAmount(text, index)}
                 />
                 <IconButton
@@ -148,6 +154,7 @@ return (
             mode="contained"
             icon="plus"
             style={styles.paperButton}
+            textColor={theme.text}
             onPress={() => setForwardModalVisible(true)}
         >
             {i18n.t("plusMat")}
@@ -170,7 +177,13 @@ return (
     
     {/* 3. Tallennusnappi */}
     {recipeRows.length > 0 && segerResult && (
-    <PaperButton mode="contained" icon="content-save" buttonColor="#2a7" style={{ marginTop: 20 }} onPress={() => setSaveModalVisible(true)}>
+    <PaperButton 
+    mode="contained" 
+    icon="content-save" 
+    buttonColor={theme.primary}
+    textColor="white"
+    style={{ marginTop: 20, borderColor: theme.border, }} 
+    onPress={() => setSaveModalVisible(true)}>
         {i18n.t("saveGlaze")}
     </PaperButton>
     )}
@@ -182,7 +195,6 @@ return (
                 <PaperTextInput
                     mode="outlined"
                     placeholder="Hae raaka-aineita..."
-                    textColor="black"
                     placeholderTextColor={"#a1a1aa"}
                     value={searchQuery}
                     onChangeText={setSearchQuery}
@@ -208,7 +220,6 @@ return (
                     renderItem={({ item }) => (
                         <List.Item
                         title={item.name}
-                        titleStyle={{color: 'black' }}
                         onPress={() => addForwardMaterial(item)}
                         style={styles.modalItem}
                         />
@@ -223,9 +234,25 @@ return (
         <View style={[styles.modalContainer, { backgroundColor: 'rgba(0,0,0,0.8)' }]}>
           <Card style={styles.card}>
             <Card.Content>
-              <Text variant="headlineSmall" style={{ marginBottom: 15 }}>Tallenna lasiteresepti</Text>
-              <PaperTextInput mode="outlined" label="Lasitteen nimi" value={glazeName} onChangeText={setGlazeName} style={{ marginBottom: 10 }} />
-              <PaperTextInput mode="outlined" label="Päivämäärä" value={glazeDate} onChangeText={setGlazeDate} style={{ marginBottom: 10 }} />
+              <Text 
+                variant="headlineSmall" 
+                style={{ marginBottom: 15 }}>
+                    Tallenna lasiteresepti
+                </Text>
+              <PaperTextInput 
+                mode="outlined" 
+                label="Lasitteen nimi" 
+                value={glazeName} 
+                onChangeText={setGlazeName} 
+                style={{ marginBottom: 10 }} 
+              />
+              <PaperTextInput 
+                mode="outlined" 
+                label="Päivämäärä" 
+                value={glazeDate} 
+                onChangeText={setGlazeDate} 
+                style={{ marginBottom: 10 }} 
+                />
               <PaperTextInput mode="outlined" label="Polttolämpötila (°C)" keyboardType="numeric" value={glazeTemp} onChangeText={setGlazeTemp} style={{ marginBottom: 20 }} />
               <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
                 <PaperButton onPress={() => setSaveModalVisible(false)} textColor="red">Peruuta</PaperButton>
@@ -239,37 +266,43 @@ return (
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: typeof Colors.light | typeof Colors.dark) => 
+  StyleSheet.create({
 
-
-    header: { fontSize: 22, fontWeight: "bold", marginBottom: 15, marginTop: 30, color:"#050303" },
+    header: { 
+        fontSize: 22, 
+        fontWeight: "bold", 
+        marginBottom: 15, 
+        marginTop: 30, 
+        color: theme.text
+     },
  
     subHeader: {
         fontSize: 18,
         fontWeight: "bold",
         marginBottom: 8,
         marginTop: 12,
-        color:"black"
+        color: theme.text
     },
 
     emptyText: { 
         fontStyle: "italic", 
-        color: "#000000", 
+        color: theme.text, 
         marginBottom: 8 
     },
 
     errorText: { 
         color: "red", 
         marginBottom: 8, 
-        backgroundColor: "white", 
-        borderColor: "black", 
+        backgroundColor: theme.backgroundElement, 
+        borderColor: theme.border, 
         borderRadius: 5, 
         padding: 20 
     },
 
     // Card base for sections
     card: {
-        backgroundColor: "rgb(255, 255, 255)",
+        backgroundColor: theme.backgroundElement,
         padding: 12,
         borderRadius: 8,
         marginBottom: 10,
@@ -284,23 +317,23 @@ const styles = StyleSheet.create({
     row: { 
         flexDirection: "row", 
         alignItems: "center",
-         marginBottom: 10 
+        marginBottom: 10 
     },
     materialName: { 
         flex: 2, 
         fontSize: 15, 
-        color: "black" 
+        color: theme.textSecondary 
     },
 
     //valittu raaka-aine määrä
     input: {
         width: "35%",
         borderWidth: 1,
-        borderColor: "#0c0c0c",
+        borderColor: theme.border,
         padding: 2,
         borderRadius: 5,
         fontSize: 15,
-        backgroundColor: "rgba(251, 255, 251, 0.66)",
+        backgroundColor: theme.backgroundElement,
         marginRight: 8,
     },
 
@@ -309,31 +342,33 @@ const styles = StyleSheet.create({
         flex: 1, 
         padding: 20, 
         marginTop: 40, 
-        color:"black"
+        color: theme.text,
+        backgroundColor: theme.backgroundElement
     },
     modalItem: { 
         padding: 15, 
         borderBottomWidth: 1, 
-        borderBottomColor: "#eee", 
+        borderBottomColor: theme.border, 
+        color: theme.text
     },
 
     paperButton: {
         margin: 10,
-        backgroundColor: "white",
+        backgroundColor: theme.primary,
         borderWidth: 2,
-        borderColor: "black",
+        borderColor: theme.border,
         borderRadius: 15
     },
 
     searchInput: {
         borderWidth: 1,
-        borderColor: "#ccc",
+        borderColor: "theme.border",
         padding: 10,
         borderRadius: 8,
         marginBottom: 10,
         fontSize: 16,
-        backgroundColor: "#f1ecec",
-        color: "black"
+        backgroundColor: theme.backgroundElement,
+
     },
 
 });
