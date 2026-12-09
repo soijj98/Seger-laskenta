@@ -8,6 +8,7 @@ import {
   PaperProvider,
 } from 'react-native-paper';
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeContext } from '@/context/themeContext';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
@@ -67,15 +68,50 @@ function App() {
 
   const systemColorScheme = useColorScheme();
 
-  const [colorScheme, setColorScheme] = useState<'light' | 'dark'>(
-    systemColorScheme === 'dark' ? 'dark' : 'light'
+ const [colorScheme, setColorScheme] = useState<'light' | 'dark'>(
+  systemColorScheme === 'dark' ? 'dark' : 'light'
   );
+
+  const [themeReady, setThemeReady] = useState(false);
 
   const toggleTheme = () => {
     setColorScheme(current =>
       current === 'light' ? 'dark' : 'light'
     );
   };
+
+  useEffect(() => {
+    const loadTheme = async () => {
+      try {
+        const savedTheme = await AsyncStorage.getItem('app-theme');
+
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          setColorScheme(savedTheme);
+        }
+      } catch (error) {
+        console.error('Theme loading failed:', error);
+      } finally {
+        setThemeReady(true);
+      }
+    };
+
+    loadTheme();
+  }, []);
+
+  // Tallennetaan aina kun käyttäjä vaihtaa teemaa
+  useEffect(() => {
+    if (!themeReady) return;
+
+    const saveTheme = async () => {
+      try {
+        await AsyncStorage.setItem('app-theme', colorScheme);
+      } catch (error) {
+        console.error('Theme saving failed:', error);
+      }
+    };
+
+    saveTheme();
+  }, [colorScheme, themeReady]);
 
   useEffect(() => {
     const setupDb = async () => {
@@ -92,7 +128,7 @@ function App() {
     setupDb();
   }, []);
 
-  if (!dbReady) return null;
+  if (!dbReady || !themeReady) return null;
 
   return (
     <ThemeContext.Provider value={{ colorScheme, toggleTheme }}>
