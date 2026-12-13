@@ -3,14 +3,15 @@ import { Alert, Modal, StyleSheet, View } from "react-native";
 import { FlatList, Swipeable } from "react-native-gesture-handler";
 import { Avatar, Card, IconButton, Button as PaperButton, TextInput as PaperTextInput, Text } from 'react-native-paper';
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useColorScheme } from "react-native";
 import { Colors } from '@/constants/theme';
 import { useAppTheme } from '@/context/themeContext';
+
+import AuthModal from "@/components/AuthModal";
+import type { User } from "@supabase/supabase-js";
 
 import { addGlazes, deleteGlazes, getGlazes, mergeGuestDataToUser } from "../lib/db";
 import i18n from "../lib/i18n/i18n";
 import { supabase } from "../lib/supabase";
-import { white } from "react-native-paper/lib/typescript/styles/themes/v2/colors";
 
 interface Glazes {
   id: number;
@@ -29,12 +30,8 @@ export default function GlazesScreen() {
   const [selectedGlaze, setSelectedGlaze] = useState<Glazes | null>(null);
   const [recipeDetails, setRecipeDetails] = useState<any[]>([]);
 
-
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [authModalVisible, setAuthModalVisible] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [authError, setAuthError] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -45,17 +42,6 @@ export default function GlazesScreen() {
 
   const theme = Colors[colorScheme === 'dark' ? 'dark' : 'light'];
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
 
   const loadData = async () => {
     try {
@@ -71,72 +57,9 @@ export default function GlazesScreen() {
   }, [user]); 
 
 
-  const handleAuth = async (isSignUp: boolean) => {
-    setAuthError("");
-    setAuthMessage("");
 
-    if (!email.trim() || !password) {
-      setAuthError("Täytä sähköposti ja salasana.");
-      return;
-    }
 
-    if (isSignUp && password.length < 6) {
-      setAuthError("Salasana on oltava vähintään 6 merkkiä.")
-      return;
-    }
-
-    setAuthLoading(true);
-
-    try {
-      if (isSignUp) {
-        const { data, error } = await supabase.auth.signUp({ 
-          email: email.trim(),
-          password, 
-        });
-        
-        if (error) throw error;
-
-        if (data.user && data.session) {
-          await mergeGuestDataToUser(data.user.id);
-          setAuthModalVisible(false);
-          loadData();
-        } else {
-          setAuthMessage(
-            "Tarkista sähköpostisi ja vahvista tilisi."
-          );
-        }
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-
-        if (error) throw error;
-
-        setAuthModalVisible(false);
-      }
-
-      setEmail("");
-      setPassword("");
-    
-    } catch (error: any) {
-      if (error.code === "invalid_credentials") {
-        setAuthError("Virheellinen sähköpostiosoite tai salasana.");
-      } else if (error.code === "email_not_confirmed") {
-        setAuthError("Vahvista ensin sähköpostiosoitteesi.");
-      } else {
-        setAuthError(error.message || "Jokin meni pieleen");
-      }
-    } finally {
-      setAuthLoading(false);
-    }
-
-  };
-   
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    setAuthModalVisible(false);
-  };
+  
 
   // --- LASITTEIDEN HALLINTA ---
   const handleAddGlaze = async () => {
@@ -196,6 +119,19 @@ export default function GlazesScreen() {
   return (
     
     <SafeAreaView style={styles.container}>
+      <View>
+
+      <PaperButton
+        mode="outlined"
+        buttonColor={theme.primary}
+        icon={colorScheme === 'dark' ? 'white-balance-sunny' : 'weather-night'}
+        onPress={toggleTheme}
+      >
+        {colorScheme === 'dark' ? 'Vaalea tila' : 'Tumma tila'}
+      </PaperButton>
+
+      </View>
+       
 
       <View style={styles.headerRow}>
         <Text variant="headlineMedium" style={styles.headerTitle}>Omat Lasitteet</Text>
@@ -260,115 +196,12 @@ export default function GlazesScreen() {
           </View>
         </View>
       </Modal>
-
-      {/* MODAL: Signup / Login */}
-      <Modal visible={authModalVisible} animationType="slide" transparent={true}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.recipeModalContainer}>
-            {user ? (
-              <View style={{ alignItems: 'center' }}>
-                <Avatar.Icon size={64} icon="account" style={{ backgroundColor: '#2a7', marginBottom: 15 }} />
-                <Text variant="titleMedium" style={{ marginBottom: 5 }}>Olet kirjautunut sisään</Text>
-                <Text variant="bodyMedium" style={{ marginBottom: 20, color: '#666' }}>{user.email}</Text>
-                <PaperButton 
-                  mode="outlined" 
-                  onPress={handleLogout}
-                  textColor={theme.backgroundElement}
-                  buttonColor={theme.primary} 
-                  style={{ width: '100%', marginBottom: 10 }}>
-                    Kirjaudu ulos
-                  </PaperButton>
-                
-                <PaperButton mode="text" onPress={() => setAuthModalVisible(false)}>Sulje</PaperButton>
-              </View>
-
-            ) : (
-              <View>
-                <Text variant="headlineSmall" style={{ marginBottom: 15, color: 'black' }}>Pilvitallennus</Text>
-                <Text variant="bodyMedium" style={{ marginBottom: 20, color: '#666' }}>
-                  Kirjaudu sisään tai luo tili pitääksesi lasitteesi tallessa ja synkronoituna laitteiden välillä.
-                </Text>
-
-                <PaperTextInput 
-                  mode="outlined" 
-                  placeholder="Sähköposti" 
-                  textColor="black" 
-                  value={email} 
-                  onChangeText={setEmail} 
-                  autoCapitalize="none" 
-                  keyboardType="email-address" 
-                  style={ styles.epInputs } 
-                />
-
-                <PaperTextInput
-                  mode="outlined"
-                  placeholder="Salasana"
-                  textColor="black"
-                  value={password}
-                  onChangeText={(text) => {
-                    setPassword(text);
-                    setAuthError("");
-                  }}
-                  secureTextEntry={!showPassword}
-                  style={styles.epInputs}
-                  right={
-                    <PaperTextInput.Icon
-                      icon={showPassword ? "eye-off" : "eye"}
-                      onPress={() => setShowPassword(!showPassword)}
-                    />
-                  }
-                />
-
-                {authError !== "" && (
-                  <Text style={styles.authError}>
-                    {authError}
-                  </Text>
-                )}
-
-                {authMessage !== "" && (
-                  <Text style={styles.authMessage}>
-                    {authMessage}
-                  </Text>
-                )}
-
-
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 15 }}>
-                 <PaperButton
-                    mode="outlined"
-                    onPress={() => handleAuth(true)}
-                    disabled={authLoading}
-                    style={{ flex: 1, marginRight: 5 }}
-                  >
-                    Luo tili
-                  </PaperButton>
-
-                  <PaperButton
-                    mode="contained"
-                    onPress={() => handleAuth(false)}
-                    loading={authLoading}
-                    disabled={authLoading}
-                    buttonColor="#2a7"
-                    style={{ flex: 1, marginLeft: 5 }}
-                  >
-                    Kirjaudu
-                  </PaperButton>
-                </View>
-                <PaperButton mode="text" onPress={() => setAuthModalVisible(false)} textColor="#888">Peruuta</PaperButton>
-              </View>
-            )}
-          </View>
-          <View>
-            <PaperButton
-              mode="outlined"
-              buttonColor={theme.primary}
-              icon={colorScheme === 'dark' ? 'white-balance-sunny' : 'weather-night'}
-              onPress={toggleTheme}
-            >
-              {colorScheme === 'dark' ? 'Vaalea tila' : 'Tumma tila'}
-            </PaperButton>
-          </View>
-        </View>
-      </Modal>
+      <AuthModal
+        visible={authModalVisible}
+        onClose={() => setAuthModalVisible(false)}
+        user={user}
+        onUserChange={setUser}
+      />
     </SafeAreaView>
   );
 }
